@@ -18,7 +18,6 @@ local filetransfer_manager_ui_url = module:get_option("filetransfer_manager_ui_u
 local st = require"util.stanza";
 local json = require"util.json";
 local dataform = require "util.dataforms".new;
-local ltn12 = require"ltn12";
 local rsm = require"util.rsm";
 
 -- depends
