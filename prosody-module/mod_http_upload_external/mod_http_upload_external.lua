@@ -32,6 +32,8 @@ local xmlns_http_upload_0 = "urn:xmpp:http:upload:0";
 spec_version = "v0.4";
 impl_version = "v0.4-dev";
 
+-- identity and feature advertising
+module:add_identity("store", "file", module:get_option_string("name", "HTTP File Upload"))
 module:add_feature(xmlns_filetransfer_http);
 module:add_feature(xmlns_http_upload);
 module:add_feature(xmlns_http_upload_0);
