@@ -19,6 +19,7 @@ local st = require"util.stanza";
 local json = require"util.json";
 local dataform = require "util.dataforms".new;
 local rsm = require"util.rsm";
+local async = require "util.async";
 
 -- depends
 module:depends("disco");
