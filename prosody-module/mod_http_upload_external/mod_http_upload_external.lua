@@ -16,11 +16,10 @@ local filetransfer_manager_ui_url = module:get_option("filetransfer_manager_ui_u
 
 -- imports
 local st = require"util.stanza";
-local http = (string.len(external_url) >= 5 and string.sub(external_url,1,5) == "https") and require"ssl.https" or require"socket.http";
 local json = require"util.json";
 local dataform = require "util.dataforms".new;
-local ltn12 = require"ltn12";
 local rsm = require"util.rsm";
+local async = require "util.async";
 
 -- depends
 module:depends("disco");
@@ -34,6 +33,8 @@ local xmlns_http_upload_0 = "urn:xmpp:http:upload:0";
 spec_version = "v0.4";
 impl_version = "v0.4-dev";
 
+-- identity and feature advertising
+module:add_identity("store", "file", module:get_option_string("name", "HTTP File Upload"))
 module:add_feature(xmlns_filetransfer_http);
 module:add_feature(xmlns_http_upload);
 module:add_feature(xmlns_http_upload_0);
@@ -83,7 +84,19 @@ local function listfiles(origin, orig_from, stanza, request)
    local reqbody = buildRequestBody(reqparams);
    module:log("debug", "Request body: " .. reqbody);
    -- the request
-   local respbody, statuscode = http.request(external_url, reqbody);
+   local http = require "net.http";
+   local wait, done = async.waiter();
+   local content, code, request, response;
+   local options = {
+      body = reqbody
+   }
+   local function cb(content_, code_, request_, response_)
+      content, code, request, response = content_, code_, request_, response_;
+      done();
+   end
+   http.request(external_url, options, cb);
+   wait();
+   local respbody, statuscode = content, code;
    -- respbody is nil in case the server is not reachable
    if respbody ~= nil then
      respbody = string.gsub(respbody, "\\/", "/");
@@ -173,14 +186,23 @@ local function deletefile(origin, orig_from, stanza, request)
      return true;
   end
   -- the request
-  local resp = {};
-  local client, statuscode = http.request{url=fileurl,
-    sink=ltn12.sink.table(resp),
-    method="DELETE",
-    headers={["X-XMPP-SERVER-KEY"]=xmpp_server_key,
-    ["X-USER-JID"]=orig_from}};
-
-  local respbody = table.concat(resp);
+  local http = require "net.http";
+  local wait, done = async.waiter();
+  local content, code, request, response;
+  local options = {
+    method = 'DELETE',
+    headers = {
+      ["X-XMPP-SERVER-KEY"]=xmpp_server_key,
+      ["X-USER-JID"]=orig_from
+    }
+  }
+  local function cb(content_, code_, request_, response_)
+    content, code, request, response = content_, code_, request_, response_;
+    done();
+  end
+  http.request(fileurl, options, cb);
+  wait();
+  local respbody, statuscode = content, code;
   -- respbody is nil in case the server is not reachable
   if respbody ~= nil then
      respbody = string.gsub(respbody, "\\/", "/");
@@ -234,7 +256,16 @@ local function version(origin, stanza)
   reply:tag("version", { xmlns = xmlns_filetransfer_http });
   reply:tag("xmpp-fileservice-module", { spec = spec_version, implementation = impl_version }):up();
   -- the request
-  local respbody, statuscode = http.request(external_url .. "?action=version");
+  local http = require "net.http";
+  local wait, done = async.waiter();
+  local content, code, request, response;
+  local function cb(content_, code_, request_, response_)
+     content, code, request, response = content_, code_, request_, response_;
+     done();
+  end
+  http.request(external_url .. "?action=version", nil, cb);
+  wait();
+  local respbody, statuscode = content, code;
   -- respbody is nil in case the server is not reachable
   if respbody ~= nil then
      respbody = string.gsub(respbody, "\\/", "/");
@@ -286,7 +317,19 @@ local function create_upload_slot(origin, orig_from, stanza, namespace, recipien
      end
 
      -- the request
-     local respbody, statuscode = http.request(external_url, reqbody);
+     local http = require "net.http";
+     local wait, done = async.waiter();
+     local content, code, request, response;
+     local options = {
+        body = reqbody
+     }
+     local function cb(content_, code_, request_, response_)
+        content, code, request, response = content_, code_, request_, response_;
+     done();
+     end
+     http.request(external_url, options, cb);
+     wait();
+     local respbody, statuscode = content, code;
      -- respbody is nil in case the server is not reachable
      if respbody ~= nil then
         respbody = string.gsub(respbody, "\\/", "/");
