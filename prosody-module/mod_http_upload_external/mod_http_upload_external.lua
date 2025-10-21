@@ -191,7 +191,6 @@ local function deletefile(origin, orig_from, stanza, request)
   local content, code, request, response;
   local options = {
     method = 'DELETE',
-    body = reqbody,
     headers = {
       ["X-XMPP-SERVER-KEY"]=xmpp_server_key,
       ["X-USER-JID"]=orig_from
